@@ -1,0 +1,12 @@
+# Upstream source, cloned separately (record the commit hash in docs/setup.md)
+llama.cpp/
+
+# Model weights are GB-scale and re-downloadable
+models/
+
+# Python environments and caches, in case we need them later
+.venv/
+__pycache__/
+
+# Run logs are large and regenerable
+logs/
