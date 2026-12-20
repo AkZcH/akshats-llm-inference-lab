@@ -7,7 +7,7 @@ Planned milestones may change as we learn things.
 |---|---|---|
 | 1 | Reproducible baseline | Done |
 | 2 | Inference fundamentals | Done |
-| 3 | Benchmark suite | In progress |
+| 3 | Benchmark suite | Done |
 | 4 | Inference serving | Planned |
 | 5 | Concurrency | Planned |
 | 6 | Performance experiments | Planned |
@@ -22,9 +22,10 @@ Result: setup doc, run scripts, 5-run baseline (`docs/benchmark-results.md`).
 Objective: explain tokenization, prefill vs decode and the KV cache using our own runs.
 Result: `docs/inference-fundamentals.md`, prefill/decode measurements, KV cache formula verified against the log.
 
-## 3. Benchmark suite (in progress)
+## 3. Benchmark suite (done)
 Objective: repeatable harness with structured results, peak RAM and CPU.
 Completion: one command runs the suite and writes timestamped JSON/CSV including peak RAM and CPU; the `llama-cli` vs `llama-bench` gap is explained or left open with evidence.
+Result: `scripts/bench.sh` writes timestamped JSON plus a resource report. Peak RAM about 2 GiB, prefill plateau about 50 t/s, decode about 10 t/s. The llama-cli vs llama-bench gap is still open, with evidence in `docs/benchmark-results.md`.
 
 ## 4. Inference serving (planned)
 Objective: run `llama-server` on localhost, test the OpenAI-compatible API, understand request lifecycle.

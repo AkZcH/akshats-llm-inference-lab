@@ -33,3 +33,20 @@ Findings (llama-bench, 4 threads): prefill 33.7 t/s at 19 tokens and 44.3 t/s at
 - TTFT is defined in the glossary but not yet measured end to end.
 - Peak RAM and CPU utilization are still unmeasured.
 - Generation outlier from M1 (run 3) is still unexplained.
+
+## Milestone 3: Benchmark suite (2026-12-20)
+
+- [x] `d0008af` docs: milestones plan and status (`docs/milestones.md`)
+- [x] `c538941` feat: benchmark runner with timestamped JSON output (`scripts/bench.sh`)
+- [x] `86226e9` feat: peak RAM and CPU per run (`/usr/bin/time -v`)
+- [x] `52dd1fe` perf: suite results and tool discrepancy analysis (`docs/benchmark-results.md`, `benchmarks/results/`)
+
+Findings (4 threads): prefill plateaus near 50 t/s from 128 tokens, decode about 9.4 to 11 t/s, peak RAM about 2.0 GiB (about 1 GiB headroom in WSL), average CPU about 319% of 400%. Resolved from earlier: peak RAM and CPU are now measured.
+
+### Open issues
+- `llama-cli` (prompt 22.8, generation 6.1 t/s) vs `llama-bench` (29.05, 9.89 t/s) in the same test shape. Not explained by test length, delays or `-v`. Candidates untested: context setup, sampling and terminal streaming.
+- Decode at 128 tokens drifted about 9% between two suite runs. Cause not established.
+- Peak RAM source (mapped model plus repacked weights) is a hypothesis, not verified.
+- Average CPU includes model load and pauses, so it understates busy time during tests.
+- The first suite run has no resource report.
+- Still open from earlier: M1 generation outlier, decode memory-bandwidth bound (estimate only), KV cache f16 type inferred, TTFT not measured end to end.
