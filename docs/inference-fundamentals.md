@@ -54,6 +54,29 @@ Observations:
 
 Open issue: `llama-cli` baseline (prompt 22.8 t/s, generation 6.1 t/s) differs from `llama-bench` here. Cause not established. Do not compare numbers across the two tools.
 
+## 3. KV cache
+
+During attention, every token needs the key (K) and value (V) vectors of all earlier tokens. Prefill computes them and stores them. Decode reuses them instead of recomputing the whole history for each new token. That stored data is the KV cache.
+
+### Observed (from `logs/baseline-run-01.log`, context 2048)
+
+- 28 layers, 16 attention heads, 8 KV heads (grouped-query attention)
+- `n_embd_head_k = n_embd_head_v = 128`, `n_embd_k_gqa = n_embd_v_gqa = 1024` (8 KV heads x 128)
+- Logged KV buffer: 224.00 MiB
+
+### Formula check
+
+`layers x 2 (K and V) x n_embd_k_gqa x context x bytes per value`
+= 28 x 2 x 1024 x 2048 x 2 = 234,881,024 bytes = 224 MiB.
+
+This matches the log exactly, assuming 2 bytes per value (f16). The log did not print the cache type directly, so the f16 assumption is supported by the match but not independently confirmed.
+
+### Why it matters
+
+- Size grows linearly with context length (prediction from the formula, to be tested in the context-length experiment).
+- Grouped-query attention helps: with 8 KV heads instead of 16, the cache is half the size it would otherwise be.
+- On a 4 GB WSL limit, the cache competes with the 1.05 GiB of weights.
+
 ## Glossary
 
 | Term | Meaning | Evidence |
@@ -66,3 +89,6 @@ Open issue: `llama-cli` baseline (prompt 22.8 t/s, generation 6.1 t/s) differs f
 | Decode | Generating output one token at a time | Section 2, tg32 |
 | Throughput | Tokens processed or generated per second (t/s) | Section 2 |
 | TTFT | Time to first token, roughly prefill time plus the first decode step | Baseline test run: prompt eval took 866 ms for 19 tokens |
+| KV cache | Stored key and value vectors of all previous tokens, reused during decode | Section 3, 224 MiB at 2048 context |
+| Context window | Maximum number of tokens the model attends over in one run, set with `-c` | Section 3 (we use 2048, trained on 40960) |
+| GQA | Grouped-query attention: fewer KV heads than attention heads, shrinking the KV cache | Section 3 (16 heads, 8 KV heads) |
