@@ -1,0 +1,42 @@
+# Milestones
+
+Plan and status. Commit-level detail and open issues live in `progress.md`.
+Planned milestones may change as we learn things.
+
+| # | Milestone | Status |
+|---|---|---|
+| 1 | Reproducible baseline | Done |
+| 2 | Inference fundamentals | Done |
+| 3 | Benchmark suite | In progress |
+| 4 | Inference serving | Planned |
+| 5 | Concurrency | Planned |
+| 6 | Performance experiments | Planned |
+| 7 | Reliability and troubleshooting | Planned |
+| 8 | Final case study | Planned |
+
+## 1. Reproducible baseline (done)
+Objective: committed repo that rebuilds the setup, with captured logs and a first baseline.
+Result: setup doc, run scripts, 5-run baseline (`docs/benchmark-results.md`).
+
+## 2. Inference fundamentals (done)
+Objective: explain tokenization, prefill vs decode and the KV cache using our own runs.
+Result: `docs/inference-fundamentals.md`, prefill/decode measurements, KV cache formula verified against the log.
+
+## 3. Benchmark suite (in progress)
+Objective: repeatable harness with structured results, peak RAM and CPU.
+Completion: one command runs the suite and writes timestamped JSON/CSV including peak RAM and CPU; the `llama-cli` vs `llama-bench` gap is explained or left open with evidence.
+
+## 4. Inference serving (planned)
+Objective: run `llama-server` on localhost, test the OpenAI-compatible API, understand request lifecycle.
+
+## 5. Concurrency (planned)
+Objective: parallel requests, throughput and latency under load.
+
+## 6. Performance experiments (planned)
+Objective: controlled experiments on threads, quantization, context length, KV cache memory, prompt and generation length.
+
+## 7. Reliability and troubleshooting (planned)
+Objective: model load failures, memory exhaustion, server failure and recovery.
+
+## 8. Final case study (planned)
+Objective: consolidate results, document trade-offs and limitations, verify the setup rebuilds from scratch, write the report.
