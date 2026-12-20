@@ -33,6 +33,27 @@ So prompt throughput figures count template tokens too.
 - This llama.cpp build does not accept `--parse-special`. Special-token parsing is on by default (`--no-parse-special` turns it off).
 - Newline tokens print as a literal line break inside quotes, so `wc -l` on the output overcounts tokens (22 lines for 19 tokens).
 
+## 2. Prefill vs decode
+
+- **Prefill:** the model processes all prompt tokens in one batch and fills the KV cache.
+- **Decode:** the model generates one token at a time, each depending on the previous one.
+
+Measured with `llama-bench -t 4 -p 19,128 -n 32 -r 3` (llama.cpp 76559a2, Qwen3-1.7B Q4_K_M, 1.19 GiB). Raw output: `benchmarks/prefill-decode-t4.md`.
+
+| Test | Tokens/s (mean ± std) |
+|---|---|
+| pp19 (prefill, 19 tokens) | 33.66 ± 5.95 |
+| pp128 (prefill, 128 tokens) | 44.33 ± 3.59 |
+| tg32 (decode, 32 tokens) | 9.91 ± 1.63 |
+
+Observations:
+- Prefill throughput rises with batch size (19 to 128 tokens: 33.7 to 44.3 t/s).
+- Decode is about 4x slower per token than prefill at 128 tokens.
+- Rough estimate, assuming one full weight read per decoded token: 9.91 t/s x 1.19 GiB is about 11.8 GiB/s of memory traffic. This suggests decode is memory-bandwidth bound. Not yet verified directly.
+- Run-to-run deviation is large, so treat values as approximate.
+
+Open issue: `llama-cli` baseline (prompt 22.8 t/s, generation 6.1 t/s) differs from `llama-bench` here. Cause not established. Do not compare numbers across the two tools.
+
 ## Glossary
 
 | Term | Meaning | Evidence |
@@ -41,3 +62,7 @@ So prompt throughput figures count template tokens too.
 | Tokenizer | Maps text to token IDs and back | Section 1 |
 | Special token | Reserved token that is not ordinary text, such as `<|im_start|>` | Section 1 |
 | Chat template | Model-specific wrapper of special tokens around user text | Section 1 |
+| Prefill | Processing all prompt tokens in one batch before generation starts | Section 2, pp19/pp128 |
+| Decode | Generating output one token at a time | Section 2, tg32 |
+| Throughput | Tokens processed or generated per second (t/s) | Section 2 |
+| TTFT | Time to first token, roughly prefill time plus the first decode step | Baseline test run: prompt eval took 866 ms for 19 tokens |
