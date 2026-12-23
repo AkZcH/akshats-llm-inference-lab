@@ -64,6 +64,7 @@ Where our assumptions met reality. Each entry: what we assumed, what happened, h
   - Same shape (pp19, tg64, 5 repetitions, no delay): still about 9.9 t/s decode. Test shape and pauses ruled out.
   - Early `llama-cli` runs without `-v` gave 6.0 and 6.9 t/s. The `-v` flag ruled out.
 - **Untested candidates:** context setup (`llama-cli` used `-c 2048`, `llama-bench` its default), sampling and terminal streaming in `llama-cli`.
+- **Update (M4):** `llama-server` with the same `-c 2048 -t 4` as `llama-cli` reported 10.16 t/s decode on one request, in line with `llama-bench` (9.4 to 11 t/s) and well above `llama-cli` (6.1 t/s). This points away from context setup. One request only. The slowdown looks specific to `llama-cli`, cause still untested.
 - **Lesson:** two tools measuring "the same thing" can disagree. Never compare numbers across tools.
 - **Status:** Open.
 
@@ -80,6 +81,13 @@ Where our assumptions met reality. Each entry: what we assumed, what happened, h
 - **Hypothesis:** the memory-mapped model plus the repacked weight copy (410 MiB mapped plus 646 MiB repacked in the log), and larger buffers during the 512-token prefill. Not verified.
 - **Lesson:** model file size is not process memory. Headroom inside WSL is about 1 GiB of the 3.0 GiB available.
 - **Status:** Partly resolved. Measured, cause unverified.
+
+## 11. The answer was in a different field (M4)
+- **Assumed:** `choices[0].message.content` would hold the model's text.
+- **Happened:** `content` was an empty string and `finish_reason` was `length`. The text was in `reasoning_content`.
+- **Cause:** the server returns Qwen3's thinking separately from the answer. All 64 tokens went to thinking, so the answer field stayed empty. Same root as entry 5, now visible in the API.
+- **Lesson:** an empty `content` with `finish_reason: length` means the budget ran out before the answer, not that generation failed. A client must read both fields and the finish reason.
+- **Status:** Resolved (understood). We did not disable thinking.
 
 ## Open hypotheses
 - Decode is memory-bandwidth bound. This is an estimate only (about 11.8 GiB/s implied if each token reads all weights once), not measured directly.
