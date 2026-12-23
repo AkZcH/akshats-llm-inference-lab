@@ -68,3 +68,24 @@ Observations:
 
 - Started in the foreground, the server dies when its terminal closes. Start it detached with `nohup scripts/serve.sh > logs/server.out 2>&1 &`, then check `/health`.
 - A WSL restart also ends it. The server log records no shutdown message.
+
+## Request lifecycle (observed in logs/server.log)
+
+One request, run 5 of the TTFT test (task 297), server started with `-np 1`:
+
+    request arrives (HTTP, not logged at default verbosity)
+      -> slot select: slot 0 chosen by longest-common-prefix similarity with its cached tokens
+      -> launch_slot_: the slot starts processing the task
+      -> prefill: 19 prompt tokens in 450 ms (42 t/s)
+      -> decode: 32 tokens in 2686 ms (11.5 t/s), streamed to the client as produced
+      -> print_timing: summary, total 3135 ms for 51 tokens
+      -> slot release: slot freed, its token cache kept (n_tokens = 50)
+
+Observations:
+- At default verbosity the log shows slot events only. I expected an HTTP request line (method, path, status) and was wrong.
+- Slot selection compares the new prompt with each slot's cached tokens (`f_sim_best = 1.000` here, identical prompt). With one slot there is no real choice.
+- All 19 prompt tokens were evaluated despite 100% similarity, which confirms `cache_prompt: false` took effect. The behavior with caching on is not tested.
+- The slot keeps 50 tokens after release while the request processed 51 (19 prompt plus 32 generated). The last sampled token is probably not stored. Not verified.
+- Task IDs advance by 33 per request here (165, 198, 231, 264, 297). Cause not established, so they are not request counts.
+- The model is loaded once, at startup (listening about 7.7 s after launch), and the process keeps serving. `llama-cli` pays the load on every invocation.
+- With `-np 1` there is one slot, so concurrent requests are expected to queue. Not tested yet (Milestone 5).
