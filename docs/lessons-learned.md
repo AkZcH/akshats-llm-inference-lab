@@ -89,6 +89,23 @@ Where our assumptions met reality. Each entry: what we assumed, what happened, h
 - **Lesson:** an empty `content` with `finish_reason: length` means the budget ran out before the answer, not that generation failed. A client must read both fields and the finish reason.
 - **Status:** Resolved (understood). We did not disable thinking.
 
+## 12. curl's time to first byte is not time to first token (M4)
+- **Assumed:** `curl -w %{time_starttransfer}` on a streaming request approximates TTFT. I predicted about 1 s.
+- **Happened:** 2 to 17 ms on all five runs, while totals were about 3 s.
+- **Cause:** the server sends the HTTP response headers as soon as it accepts the request, before prefill finishes, and curl stops its clock at the first byte.
+- **Fix:** `scripts/ttft.py` reads the stream and timestamps the first chunk with token text. Mean TTFT 0.74 s.
+- **Cross-check:** the first data chunk matched the server-logged prefill time within 3 to 29 ms in all five runs.
+- **Lesson:** test a measurement method against a prediction. A metric can look fast because it measures a different event.
+- **Status:** Resolved.
+
+## 13. The first TTFT results were failed connections (M4)
+- **Assumed:** `ttfb=0` and a total of 0.0002 s meant a very fast server.
+- **Happened:** the server was not running (`curl` returned `http=000`). Its log had last been written 2026-12-22 16:05, before the WSL boot at 2026-12-23 03:07.
+- **Cause (likely, not proven):** the server was started in the foreground, and closing its terminal ended it. The log holds no shutdown message. An out-of-memory kill is unlikely (peak RAM about 2 GiB of 3.0 available) but not ruled out, since `dmesg` only covers the current boot.
+- **Fix:** print `%{http_code}` in every timing loop, and start the server detached with `nohup`.
+- **Lesson:** a number that looks too good is a symptom. Check status codes before interpreting latency.
+- **Status:** Resolved (cause likely, not proven).
+
 ## Open hypotheses
 - Decode is memory-bandwidth bound. This is an estimate only (about 11.8 GiB/s implied if each token reads all weights once), not measured directly.
 - Decode at 128 tokens differed by about 9% between two suite runs (10.27 and 9.35 t/s). Cause unknown.

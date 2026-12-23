@@ -88,7 +88,7 @@ This matches the log exactly, assuming 2 bytes per value (f16). The log did not 
 | Prefill | Processing all prompt tokens in one batch before generation starts | Section 2, pp19/pp128 |
 | Decode | Generating output one token at a time | Section 2, tg32 |
 | Throughput | Tokens processed or generated per second (t/s) | Section 2 |
-| TTFT | Time to first token, roughly prefill time plus the first decode step | Baseline test run: prompt eval took 866 ms for 19 tokens |
+| TTFT | Time to first token, roughly prefill time plus the first decode step | docs/serving.md: measured through the API, mean 0.74 s for a 19-token prompt |
 | KV cache | Stored key and value vectors of all previous tokens, reused during decode | Section 3, 224 MiB at 2048 context |
 | Context window | Maximum number of tokens the model attends over in one run, set with `-c` | Section 3 (we use 2048, trained on 40960) |
 | GQA | Grouped-query attention: fewer KV heads than attention heads, shrinking the KV cache | Section 3 (16 heads, 8 KV heads) |
