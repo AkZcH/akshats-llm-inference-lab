@@ -50,3 +50,25 @@ Findings (4 threads): prefill plateaus near 50 t/s from 128 tokens, decode about
 - Average CPU includes model load and pauses, so it understates busy time during tests.
 - The first suite run has no resource report.
 - Still open from earlier: M1 generation outlier, decode memory-bandwidth bound (estimate only), KV cache f16 type inferred, TTFT not measured end to end.
+
+## Milestone 4: Inference serving (2026-12-23)
+
+- [x] `01fb145` feat: localhost-only serve script (`scripts/serve.sh`)
+- [x] `0a2f149` docs: first chat completion and API response fields (`docs/serving.md`)
+- [x] `059058e` perf: TTFT through the streaming API (`scripts/ttft.py`, `benchmarks/ttft-api-t4.csv`)
+- [x] `5aa7d54` docs: request lifecycle from the server log
+
+Findings: bind verified as 127.0.0.1:8080 with `ss`. Server applies the chat template (19 prompt tokens). Decode through the server was 10.16 t/s on one request, in line with `llama-bench` and above `llama-cli`. TTFT mean 0.74 s (median 0.67 s) for a 19-token prompt, and the first stream chunk arrives when prefill ends. curl's time to first byte is not TTFT (measured 2 to 17 ms).
+
+### Open issues
+- `llama-cli` vs `llama-bench`: the server agrees with `llama-bench`, so the slowdown looks specific to `llama-cli`. Cause still untested.
+- Prefill was 15 t/s on the first request after startup and 30 to 42 t/s later. Cold start suspected, untested.
+- Token text arrives about 0.21 s after the first chunk. Cause not established.
+- Totals fell from 4.10 s to 3.14 s over five runs. Unexplained.
+- Task IDs advance by 33 per request. Unexplained.
+- Slot keeps 50 tokens after processing 51. Last-token hypothesis not verified.
+- Prompt caching enabled (`cache_prompt: true`) is untested.
+- Why the first server died is not proven. Likely its terminal was closed. A WSL restart also ends it, and the log records no shutdown.
+- The loader warns about control-looking token `</s>`. Not investigated.
+- Concurrency (`-np` above 1, queueing) is untested. Milestone 5.
+- Earlier open issues from M1 to M3 remain (generation outlier, decode memory-bound estimate, KV element type inferred, peak RAM cause).

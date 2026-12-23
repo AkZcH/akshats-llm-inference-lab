@@ -8,7 +8,7 @@ Planned milestones may change as we learn things.
 | 1 | Reproducible baseline | Done |
 | 2 | Inference fundamentals | Done |
 | 3 | Benchmark suite | Done |
-| 4 | Inference serving | Planned |
+| 4 | Inference serving | Done |
 | 5 | Concurrency | Planned |
 | 6 | Performance experiments | Planned |
 | 7 | Reliability and troubleshooting | Planned |
@@ -27,8 +27,9 @@ Objective: repeatable harness with structured results, peak RAM and CPU.
 Completion: one command runs the suite and writes timestamped JSON/CSV including peak RAM and CPU; the `llama-cli` vs `llama-bench` gap is explained or left open with evidence.
 Result: `scripts/bench.sh` writes timestamped JSON plus a resource report. Peak RAM about 2 GiB, prefill plateau about 50 t/s, decode about 10 t/s. The llama-cli vs llama-bench gap is still open, with evidence in `docs/benchmark-results.md`.
 
-## 4. Inference serving (planned)
+## 4. Inference serving (done)
 Objective: run `llama-server` on localhost, test the OpenAI-compatible API, understand request lifecycle.
+Result: `scripts/serve.sh` starts a localhost-only server (verified with `ss`), chat completions tested with curl, response fields documented, TTFT measured through the streaming API (mean 0.74 s, 19-token prompt), request lifecycle read from the server log. Concurrency is untested (Milestone 5). See `docs/serving.md`.
 
 ## 5. Concurrency (planned)
 Objective: parallel requests, throughput and latency under load.
