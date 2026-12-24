@@ -9,7 +9,7 @@ Planned milestones may change as we learn things.
 | 2 | Inference fundamentals | Done |
 | 3 | Benchmark suite | Done |
 | 4 | Inference serving | Done |
-| 5 | Concurrency | Planned |
+| 5 | Concurrency | Done |
 | 6 | Performance experiments | Planned |
 | 7 | Reliability and troubleshooting | Planned |
 | 8 | Final case study | Planned |
@@ -31,8 +31,9 @@ Result: `scripts/bench.sh` writes timestamped JSON plus a resource report. Peak 
 Objective: run `llama-server` on localhost, test the OpenAI-compatible API, understand request lifecycle.
 Result: `scripts/serve.sh` starts a localhost-only server (verified with `ss`), chat completions tested with curl, response fields documented, TTFT measured through the streaming API (mean 0.74 s, 19-token prompt), request lifecycle read from the server log. Concurrency is untested (Milestone 5). See `docs/serving.md`.
 
-## 5. Concurrency (planned)
+## 5. Concurrency (done)
 Objective: parallel requests, throughput and latency under load.
+Result: `scripts/concurrency-suite.py` and `scripts/load.py` measure 1, 2 and 4 slots under 1, 2 and 4 clients. At 4 clients, 4 slots gave about 21 t/s and 5.6 s latency against about 9 t/s and 11 to 12 s for 1 slot, for about 13 MiB more RAM. Why 4 slots scale better than 2 is unexplained. See `docs/concurrency.md`.
 
 ## 6. Performance experiments (planned)
 Objective: controlled experiments on threads, quantization, context length, KV cache memory, prompt and generation length.

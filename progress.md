@@ -72,3 +72,23 @@ Findings: bind verified as 127.0.0.1:8080 with `ss`. Server applies the chat tem
 - The loader warns about control-looking token `</s>`. Not investigated.
 - Concurrency (`-np` above 1, queueing) is untested. Milestone 5.
 - Earlier open issues from M1 to M3 remain (generation outlier, decode memory-bound estimate, KV element type inferred, peak RAM cause).
+
+## Milestone 5: Concurrency (2026-12-24)
+
+- [x] `b06ead0` feat: parameterize serve script with slots and context (`scripts/serve.sh`)
+- [x] `4f8e842` feat: concurrent load test script (`scripts/load.py`)
+- [x] `66d04f9` perf: 1 and 2 slots under concurrency (`scripts/concurrency-suite.py`, `benchmarks/results/`)
+- [x] `d81bb28` perf: 4-slot runs and a 1-slot rerun
+- [x] `9664f03` docs: concurrency results and lessons (`docs/concurrency.md`)
+
+Findings (4 threads, 3 requests per client, 32 tokens, warm server): with 1 slot, requests queue and aggregate throughput stays near 9 t/s. With 4 slots and 4 clients, aggregate is 21.2 t/s (two runs, within 3%), latency 5.6 s against 11 to 12 s, TTFT 1.65 s against 8.6 to 9.4 s. Peak RSS 2170 MiB (1 slot) to 2183 MiB (4 slots). Same-configuration noise up to about 7%. Total context is divided across slots (2 slots: 1024 each, confirmed in the log).
+
+### Open issues
+- Single-client speed rose with slot count (8.6 to 11.5 t/s from 1 to 4 slots). A rerun ruled out time drift. Cause unknown.
+- Why 4 slots scale far better than 2 (about 1.85x against 1.14x). Untested.
+- Mechanism of the slow first run after startup. Untested.
+- Total KV size with several slots was not read from the log. Behavior of requests longer than one slot's context is untested.
+- Every request returned 30 stream chunks, not 32. Cause unknown.
+- The commit that deleted 47 lines from `docs/serving.md` was fixed by amending, but its cause is unknown.
+- Memory-bandwidth explanation for decode remains an estimate and is weaker after the 4-slot result.
+- Earlier open issues from M1 to M4 remain (`llama-cli` slowdown, generation outlier, KV element type inferred, peak RAM cause, first-server death cause).
