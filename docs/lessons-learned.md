@@ -106,10 +106,44 @@ Where our assumptions met reality. Each entry: what we assumed, what happened, h
 - **Lesson:** a number that looks too good is a symptom. Check status codes before interpreting latency.
 - **Status:** Resolved (cause likely, not proven).
 
+## 14. The throughput ceiling that wasn't (M5)
+- **Assumed:** after 1 and 2 slots, parallel requests would hit a ceiling of about 10 to 11 t/s because decode shares memory bandwidth. I predicted the same for 4 slots.
+- **Happened:** 4 slots gave 21.26 t/s at 4 clients, and a repeat gave 21.13. Latency halved and TTFT fell about 5x against 1 slot.
+- **Cause:** not explained. The ceiling was an extrapolation from two configurations, and the third broke it.
+- **Lesson:** do not call a ceiling from two points. Reproduce a surprising result before building on it. The earlier "decode is memory-bandwidth bound" estimate is weaker now.
+- **Status:** Resolved as a measurement, open as an explanation.
+
+## 15. The first run after startup is slow (M5)
+- **Assumed:** a freshly started server performs like a warm one.
+- **Happened:** 2 clients gave TTFT 4.26 s and 6.75 t/s on the first run, against 1.37 s and 10.50 t/s on the same server a minute later. The first request after the first startup (M4) also showed slow prefill (15 t/s).
+- **Cause:** not established. Candidates: weights read in from disk on first use, thread warm-up.
+- **Fix:** the suite sends warm-up requests and discards them.
+- **Status:** Partly resolved. Practice fixed, mechanism untested.
+
+## 16. Single-client speed depended on the slot count (M5)
+- **Assumed:** with one client, the number of idle slots does not matter.
+- **Happened:** 1-client aggregate was 8.58 and 8.97 t/s with 1 slot, 9.50 with 2, and 11.37 and 11.47 with 4. I first suspected noise, then time drift. A 1-slot rerun at the end of the session (8.97) ruled out drift. Same-configuration noise is up to about 7%.
+- **Cause:** unknown.
+- **Lesson:** change the order of runs to separate a configuration effect from a time effect.
+- **Status:** Open.
+
+## 17. A commit that deleted 47 lines (M5)
+- **Assumed:** appending a section to `docs/serving.md` adds lines only.
+- **Happened:** the commit stat read 13 insertions and 47 deletions. The TTFT, operating notes and request lifecycle sections were missing from the file.
+- **Investigation:** I compared the stat with what we meant to change. `git show --stat` and the section headings showed the loss. The file at `HEAD~1` was intact.
+- **Fix:** restored the file from `HEAD~1`, re-added the new section, and amended the unpushed commit.
+- **Cause:** unknown. Pasted multi-line commands have also run twice in this terminal before (entries 11 to 13), but I did not establish that here.
+- **Lesson:** check the commit stat against what you meant to change. Amend before pushing. Guard appends so they are safe to run twice.
+- **Status:** Resolved (cause unknown).
+
 ## Open hypotheses
 - Decode is memory-bandwidth bound. This is an estimate only (about 11.8 GiB/s implied if each token reads all weights once), not measured directly.
 - Decode at 128 tokens differed by about 9% between two suite runs (10.27 and 9.35 t/s). Cause unknown.
 - The generation outlier in the M1 baseline (run 3, 4.47 t/s). Cause unknown.
+- Single-client speed rose with slot count (8.6 to 11.5 t/s from 1 to 4 slots). Cause unknown.
+- Why 4 slots scale far better than 2 (about 1.85x against 1.14x from 1 to 4 clients). Untested.
+- Mechanism behind the slow first run after startup (disk reads or thread warm-up). Untested.
+- Every request returned 30 stream chunks, not 32 tokens. Cause unknown.
 
 ## Habits that paid off
 - Read the `--help` of the exact build before using a flag.
