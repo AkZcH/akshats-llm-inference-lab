@@ -89,3 +89,14 @@ Observations:
 - Task IDs advance by 33 per request here (165, 198, 231, 264, 297). Cause not established, so they are not request counts.
 - The model is loaded once, at startup (listening about 7.7 s after launch), and the process keeps serving. `llama-cli` pays the load on every invocation.
 - With `-np 1` there is one slot, so concurrent requests are expected to queue. Not tested yet (Milestone 5).
+
+## Slots and context
+
+`scripts/serve.sh [threads] [slots] [ctx]` (defaults 4, 1, 2048). The log goes to `logs/server-np<slots>.log`, so runs with different slot counts do not mix.
+
+Observed at startup with `-np 2 -c 2048`: `n_slots = 2`, `n_ctx_slot = 1024`. The total context is divided across slots (predicted, then confirmed). With `-np 1` the single slot has 2048.
+
+Not yet established:
+- Total KV cache size with 2 slots (the KV buffer line was not captured).
+- Behavior of a request longer than one slot's context (not tested).
+- Server RAM per slot count. System-wide `free -h` after the 2-slot start showed 1.8 GiB used and 2.0 GiB available, which includes page cache. Per-process peak RAM comes with the load test.
