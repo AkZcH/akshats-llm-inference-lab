@@ -38,7 +38,7 @@ Prompt processing is stable. Generation varies, with one slow run whose cause is
 
 ## Roadmap
 
-Done: baseline, inference fundamentals, benchmark suite, serving (`llama-server`, localhost only), concurrency tests. Planned: controlled experiments (threads, quantization, context length), failure modes, and a final report.
+Done: baseline, inference fundamentals, benchmark suite, serving (`llama-server`, localhost only), concurrency tests, controlled experiments (threads, context length and KV cache, quantization). Planned: failure modes and a final report.
 
 ## Principles
 

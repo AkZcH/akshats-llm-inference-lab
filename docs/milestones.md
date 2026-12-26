@@ -10,7 +10,7 @@ Planned milestones may change as we learn things.
 | 3 | Benchmark suite | Done |
 | 4 | Inference serving | Done |
 | 5 | Concurrency | Done |
-| 6 | Performance experiments | Planned |
+| 6 | Performance experiments | Done |
 | 7 | Reliability and troubleshooting | Planned |
 | 8 | Final case study | Planned |
 
@@ -35,8 +35,9 @@ Result: `scripts/serve.sh` starts a localhost-only server (verified with `ss`), 
 Objective: parallel requests, throughput and latency under load.
 Result: `scripts/concurrency-suite.py` and `scripts/load.py` measure 1, 2 and 4 slots under 1, 2 and 4 clients. At 4 clients, 4 slots gave about 21 t/s and 5.6 s latency against about 9 t/s and 11 to 12 s for 1 slot, for about 13 MiB more RAM. Why 4 slots scale better than 2 is unexplained. See `docs/concurrency.md`.
 
-## 6. Performance experiments (planned)
+## 6. Performance experiments (done)
 Objective: controlled experiments on threads, quantization, context length, KV cache memory, prompt and generation length.
+Result: thread sweep (12 threads collapses decode to about 0.6 t/s, the default 4 threads was never tuned), context sweep (KV cache is exactly 112 KiB per token, f16 confirmed, peak RSS about 1940 MiB plus the KV cache), quantization (Q8_0 is 1.69x the file of Q4_K_M but only about 20% slower at decode and 2.5x slower at prefill). Prompt-length and generation-length effects were covered by earlier data (Milestones 2 and 3). See `docs/experiments/`.
 
 ## 7. Reliability and troubleshooting (planned)
 Objective: model load failures, memory exhaustion, server failure and recovery.

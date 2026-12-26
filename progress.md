@@ -92,3 +92,21 @@ Findings (4 threads, 3 requests per client, 32 tokens, warm server): with 1 slot
 - The commit that deleted 47 lines from `docs/serving.md` was fixed by amending, but its cause is unknown.
 - Memory-bandwidth explanation for decode remains an estimate and is weaker after the 4-slot result.
 - Earlier open issues from M1 to M4 remain (`llama-cli` slowdown, generation outlier, KV element type inferred, peak RAM cause, first-server death cause).
+
+## Milestone 6: Performance experiments (2026-12-26)
+
+- [x] `80129c7` perf: thread count sweep (`docs/experiments/threads.md`, `scripts/sweep-threads.sh`)
+- [x] `a7b75d1` perf: KV cache size and memory across context lengths (`docs/experiments/context-kv.md`, `scripts/ctx-sweep.sh`)
+- [x] `a78d85e` perf: Q4_K_M against Q8_0 (`docs/experiments/quantization.md`, `scripts/quant-bench.sh`, `scripts/guarded-run.sh`)
+
+Findings: 12 threads collapses decode to about 0.6 t/s, reproduced in both sweep orders, and 6 threads gives about 25% faster prefill than the default 4. KV cache is exactly 112 KiB per token (56 to 896 MiB for contexts 512 to 8192), the cache type is f16 (confirmed from the log), and peak RSS is about 1940 MiB plus the KV cache. Q8_0 is 2.01 GiB (1.69x Q4_K_M) but decodes only about 20% slower, prefills 2.5x slower, and peaks only 0.2 to 0.3 GiB higher in RSS. At 8192 tokens, peak RSS is about 2.77 GiB, leaving about 150 MiB of the available memory.
+
+### Open issues
+- Why 12 threads collapses decode, and why 6 threads beat 4 on prefill. Untested candidates: hybrid P/E cores hidden by WSL, oversubscription.
+- Thread sweep cells moved 20 to 40% with run order. Late-run slowdown suspected, untested.
+- Why Q8_0 prefill is 2.5x slower than Q4_K_M, and whether Q8_0 has a repack buffer. Candidate: repacked CPU kernels. Untested.
+- The constant of about 1940 MiB in peak RSS (beyond the 1056 MiB of weights in the log) is unexplained.
+- The memory-bandwidth explanation for decode no longer holds as stated: effective rates were about 13.5 GiB/s (Q4_K_M) and about 18.4 GiB/s (Q8_0).
+- Output quality across quantizations was not measured.
+- A possible effect of generation length on `llama-cli` speed (16-token runs reached about 12 t/s, 64-token baselines 6 to 7 t/s) is untested.
+- Earlier open issues remain (`llama-cli` slowdown, why 4 slots scale better than 2, single-client speed rising with slot count, M1 generation outlier, first-server death cause).
