@@ -150,6 +150,14 @@ Where our assumptions met reality. Each entry: what we assumed, what happened, h
 - **Lesson:** reverse the order to learn whether a pattern belongs to the variable or to elapsed time. Only effects that appear in both orders count (12 threads, 6 against 4 on prefill).
 - **Status:** Open.
 
+## 20. File size did not predict quantization speed or memory (M6)
+- **Assumed:** Q8_0 would be about 1.7 GiB, decode about 40% slower (bytes per token scale with file size), prefill within 20%, and memory much higher.
+- **Happened:** the file is 2.01 GiB (1.69x). Decode was only about 20% slower, prefill 2.5x slower, and peak RSS only 0.2 to 0.3 GiB higher. Run order did not matter this time.
+- **Cause:** not established. Untested candidates: Q4_K_M's repacked CPU kernels (its load log showed a 646 MiB `CPU_REPACK` buffer) speed up its prefill and add memory, and Q4_K costs more compute per byte to unpack, which cancels part of its bandwidth advantage in decode.
+- **Also:** my first guess of the Q8_0 file size was wrong, and the memory guard uses `MemAvailable`, which counts page cache and understates pressure.
+- **Lesson:** do not predict speed or memory from the file size. Under a pure bandwidth limit both formats would reach the same bytes per second (assuming one weight read per token), but we measured about 13.5 GiB/s against about 18.4 GiB/s, so the earlier bandwidth-ceiling estimate does not hold as stated.
+- **Status:** Open as an explanation.
+
 ## Open hypotheses
 - Decode is memory-bandwidth bound. This is an estimate only (about 11.8 GiB/s implied if each token reads all weights once), not measured directly.
 - Decode at 128 tokens differed by about 9% between two suite runs (10.27 and 9.35 t/s). Cause unknown.
@@ -161,6 +169,8 @@ Where our assumptions met reality. Each entry: what we assumed, what happened, h
 - Why 12 threads collapses decode to about 0.6 t/s. Untested.
 - Why 6 threads beat 4 on prefill by about 25%. Untested.
 - Whether a slowdown late in a long run explains the order effects. Untested.
+- Why Q8_0 prefill is 2.5x slower than Q4_K_M. Candidate: repacked kernels. Untested.
+- Whether Q8_0 has a repack buffer in its load log. Not checked.
 
 ## Habits that paid off
 - Read the `--help` of the exact build before using a flag.

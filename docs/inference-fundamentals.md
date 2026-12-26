@@ -77,6 +77,21 @@ This matches the log exactly. The cache element type is confirmed as f16: the lo
 - Grouped-query attention helps: with 8 KV heads instead of 16, the cache is half the size it would otherwise be.
 - On a 4 GB WSL limit, the cache competes with the 1.05 GiB of weights.
 
+## 4. Quantization
+
+Quantization stores the model's weights with fewer bits each, shrinking the file and the data read per token. The cost is lower precision. We did not measure output quality, only size, speed and memory.
+
+Measured on Qwen3-1.7B (about 2.03 B parameters), 4 threads (details: `docs/experiments/quantization.md`):
+
+| Format | File | Bits per parameter (approx) | pp128 (t/s) | tg64 (t/s) | Peak RSS |
+|---|---|---|---|---|---|
+| Q4_K_M | 1.19 GiB | 5.05 | about 56.4 | about 11.4 | 1.82 to 1.92 GiB |
+| Q8_0 | 2.01 GiB | 8.53 | about 22.7 | about 9.2 | about 2.12 GiB |
+
+- The file is 1.69x bigger, but decode is only about 20% slower and peak RAM only 0.2 to 0.3 GiB higher.
+- Prefill is 2.5x slower with Q8_0. Cause not established.
+- The file holds weights plus metadata, so bits per parameter is approximate.
+
 ## Glossary
 
 | Term | Meaning | Evidence |
@@ -92,3 +107,5 @@ This matches the log exactly. The cache element type is confirmed as f16: the lo
 | KV cache | Stored key and value vectors of all previous tokens, reused during decode | Section 3, 224 MiB at 2048 context |
 | Context window | Maximum number of tokens the model attends over in one run, set with `-c` | Section 3 (we use 2048, trained on 40960) |
 | GQA | Grouped-query attention: fewer KV heads than attention heads, shrinking the KV cache | Section 3 (16 heads, 8 KV heads) |
+| Quantization | Storing weights with fewer bits to shrink the model and the data read per token | Section 4, Q4_K_M 1.19 GiB against Q8_0 2.01 GiB |
+| Bits per parameter | File size in bits divided by the parameter count, approximate | Section 4, 5.05 and 8.53 |
