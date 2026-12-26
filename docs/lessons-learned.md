@@ -136,6 +136,20 @@ Where our assumptions met reality. Each entry: what we assumed, what happened, h
 - **Lesson:** check the commit stat against what you meant to change. Amend before pushing. Guard appends so they are safe to run twice.
 - **Status:** Resolved (cause unknown).
 
+## 18. Thread-scaling predictions were mostly wrong (M6)
+- **Assumed:** prefill improves up to 8 to 12 threads, decode plateaus around 4 to 6, and 12 threads might hurt a little.
+- **Happened:** prefill never peaked at 12. It was highest at 2 to 8 threads depending on the run. 12 threads cut decode to about 0.6 t/s, about 20x below 4 threads, in both sweep orders. One thread decoded within 21 to 40% of the best.
+- **Cause:** not established. Untested candidates: the hybrid P/E core layout (2 performance and 8 efficiency cores) hidden by WSL, and oversubscription at 12 logical CPUs.
+- **Lesson:** the default of 4 threads was never tuned, and more threads is not a safe default on a hybrid CPU.
+- **Status:** Open as an explanation.
+
+## 19. Run order changed the numbers (M6)
+- **Assumed:** a replicate in reverse order would reproduce each cell within the roughly 7% noise seen on the server.
+- **Happened:** several cells moved 20 to 40% (8 threads prefill 39.4 to 66.2, 2 threads prefill 70.8 to 56.2). The 5th and 6th positions in each sweep scored lower than the same thread counts earlier in the other sweep.
+- **Cause:** unknown. A slowdown late in a roughly 5 minute run fits but is untested.
+- **Lesson:** reverse the order to learn whether a pattern belongs to the variable or to elapsed time. Only effects that appear in both orders count (12 threads, 6 against 4 on prefill).
+- **Status:** Open.
+
 ## Open hypotheses
 - Decode is memory-bandwidth bound. This is an estimate only (about 11.8 GiB/s implied if each token reads all weights once), not measured directly.
 - Decode at 128 tokens differed by about 9% between two suite runs (10.27 and 9.35 t/s). Cause unknown.
@@ -144,6 +158,9 @@ Where our assumptions met reality. Each entry: what we assumed, what happened, h
 - Why 4 slots scale far better than 2 (about 1.85x against 1.14x from 1 to 4 clients). Untested.
 - Mechanism behind the slow first run after startup (disk reads or thread warm-up). Untested.
 - Every request returned 30 stream chunks, not 32 tokens. Cause unknown.
+- Why 12 threads collapses decode to about 0.6 t/s. Untested.
+- Why 6 threads beat 4 on prefill by about 25%. Untested.
+- Whether a slowdown late in a long run explains the order effects. Untested.
 
 ## Habits that paid off
 - Read the `--help` of the exact build before using a flag.
