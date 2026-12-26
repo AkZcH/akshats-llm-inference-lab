@@ -69,7 +69,7 @@ During attention, every token needs the key (K) and value (V) vectors of all ear
 `layers x 2 (K and V) x n_embd_k_gqa x context x bytes per value`
 = 28 x 2 x 1024 x 2048 x 2 = 234,881,024 bytes = 224 MiB.
 
-This matches the log exactly, assuming 2 bytes per value (f16). The log did not print the cache type directly, so the f16 assumption is supported by the match but not independently confirmed.
+This matches the log exactly. The cache element type is confirmed as f16: the log prints `K (f16)` and `V (f16)` at every context size from 512 to 8192 (Milestone 6), and the size is linear at 112 KiB per token (56, 112, 224, 448 and 896 MiB). Details: `docs/experiments/context-kv.md`.
 
 ### Why it matters
 

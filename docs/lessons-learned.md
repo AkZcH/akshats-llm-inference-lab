@@ -55,7 +55,7 @@ Where our assumptions met reality. Each entry: what we assumed, what happened, h
 - **Happened:** the log showed `224.00 MiB`. An earlier line showed `0.00 MiB`, which I guessed was an early probing pass. That guess was never verified.
 - **Investigation (M2):** the log printed `n_embd_head_k = n_embd_head_v = 128` and `n_embd_k_gqa = 1024`.
 - **Remaining gap:** the 2 bytes per value (f16) is inferred from the size match. The log does not print the cache type.
-- **Status:** Partly resolved. Head dim confirmed, element type inferred.
+- **Status:** Resolved (M6). Head dim confirmed in M2. The log prints `K (f16)` and `V (f16)` at every context size from 512 to 8192, and the size scales exactly as the formula predicts.
 
 ## 8. `llama-cli` and `llama-bench` disagree (M2 to M3)
 - **Observed:** `llama-cli` baseline gave prompt 22.8 t/s and generation 6.1 t/s. `llama-bench` gave 33.7 and 9.9 (M2), and 29.05 and 9.89 in the same shape as the baseline (M3).
